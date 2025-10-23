@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "Article": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Article",
+      "type": "object",
+      "description": "Represents an article that is bought and sold.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the article."
+        },
+        "purchasePrice": {
+          "type": "number",
+          "description": "The price at which the article was purchased."
+        },
+        "sellingPrice": {
+          "type": "number",
+          "description": "The price at which the article is sold."
+        },
+        "shippingCost": {
+          "type": "number",
+          "description": "The shipping cost for the article."
+        },
+        "investmentFabio": {
+          "type": "number",
+          "description": "The percentage of investment from Fabio."
+        },
+        "investmentAntonin": {
+          "type": "number",
+          "description": "The percentage of investment from Antonin."
+        },
+        "investmentMartin": {
+          "type": "number",
+          "description": "The percentage of investment from Martin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the article was created."
+        }
+      },
+      "required": [
+        "name",
+        "purchasePrice",
+        "sellingPrice",
+        "shippingCost",
+        "investmentFabio",
+        "investmentAntonin",
+        "investmentMartin",
+        "createdAt"
+      ]
+    },
+    "Subscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Subscription",
+      "type": "object",
+      "description": "Represents a subscription used by the company.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the subscription service."
+        },
+        "monthlyCost": {
+          "type": "number",
+          "description": "The monthly cost of the subscription."
+        }
+      },
+      "required": [
+        "name",
+        "monthlyCost"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password"
+    ]
+  },
+  "firestore": {
+    "/users/{userId}/articles/{articleId}": {
+      "schema": {
+        "$ref": "#/entities/Article"
+      },
+      "description": "Stores article data for a specific user. Path-based ownership ensures only the user can access their own article data."
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": {
+        "$ref": "#/entities/Subscription"
+      },
+      "description": "Stores subscription data for a specific user. Path-based ownership ensures only the user can access their own subscriptions."
+    }
+  }
+}

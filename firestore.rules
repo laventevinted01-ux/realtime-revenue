@@ -1,0 +1,84 @@
+/**
+ * @fileOverview
+ * This ruleset enforces a strict user-ownership model for accessing articles and subscriptions.
+ *
+ * Data Structure:
+ * All data is nested under /users/{userId}, with further subcollections for subscriptions and articles.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed to protect user privacy.
+ * - Read and write access to subscriptions and articles is restricted to the owner (the user whose ID matches the path).
+ * - Data validation is minimal in this prototyping phase, focusing on relational integrity (ownership).
+ *
+ * Denormalization for Authorization:
+ * Path-based ownership avoids the need for costly `get()` calls to determine ownership.  The `userId` is implicit in the path.
+ *
+ * Structural Segregation:
+ * Articles and Subscriptions are segregated into separate subcollections under the user's document for better organization and focused security rules.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user ID matches the provided user ID.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of an existing document.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description
+     * Secures the user's subscriptions subcollection. Only the authenticated user can read, create, update, and delete their own subscriptions.
+     * @path /users/{userId}/subscriptions/{subscriptionId}
+     * @allow (create) - Authenticated user with ID 'user_abc' creates a new subscription with ID 'subscription_123' under /users/user_abc/subscriptions/subscription_123.
+     * @allow (get, list) - Authenticated user with ID 'user_abc' reads their own subscription data under /users/user_abc/subscriptions/subscription_123.
+     * @allow (update, delete) - Authenticated user with ID 'user_abc' updates or deletes a subscription with ID 'subscription_123' under /users/user_abc/subscriptions/subscription_123.
+     * @deny (create) - Authenticated user with ID 'user_xyz' attempts to create a subscription under /users/user_abc/subscriptions/subscription_123.
+     * @deny (get, list) - Authenticated user with ID 'user_xyz' attempts to read subscription data under /users/user_abc/subscriptions/subscription_123.
+     * @deny (update, delete) - Authenticated user with ID 'user_xyz' attempts to update or delete a subscription with ID 'subscription_123' under /users/user_abc/subscriptions/subscription_123.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/subscriptions/{subscriptionId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == subscriptionId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description
+     * Secures the user's articles subcollection. Only the authenticated user can read, create, update, and delete their own articles.
+     * @path /users/{userId}/articles/{articleId}
+     * @allow (create) - Authenticated user with ID 'user_abc' creates a new article with ID 'article_123' under /users/user_abc/articles/article_123.
+     * @allow (get, list) - Authenticated user with ID 'user_abc' reads their own article data under /users/user_abc/articles/article_123.
+     * @allow (update, delete) - Authenticated user with ID 'user_abc' updates or deletes an article with ID 'article_123' under /users/user_abc/articles/article_123.
+     * @deny (create) - Authenticated user with ID 'user_xyz' attempts to create an article under /users/user_abc/articles/article_123.
+     * @deny (get, list) - Authenticated user with ID 'user_xyz' attempts to read article data under /users/user_abc/articles/article_123.
+     * @deny (update, delete) - Authenticated user with ID 'user_xyz' attempts to update or delete an article with ID 'article_123' under /users/user_abc/articles/article_123.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/articles/{articleId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == articleId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
